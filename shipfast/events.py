@@ -13,6 +13,9 @@ import pandas as pd
 from .parsing import parse_datetime
 
 EVENT_COLUMNS = ["event_id", "shipment_id", "type", "ts"]
+
+# The only event types in the data (DATASET.md section 3).
+VALID_EVENT_TYPES = {"picked_up", "in_transit", "out_for_delivery", "failed_attempt", "delivered"}
 METRIC_COLUMNS = ["shipment_id", "delivered_at", "transit_hours", "on_time"]
 
 
@@ -31,10 +34,16 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
 
     for path in files:
         # Read line by line so one broken line never loses the whole file.
-        # errors="replace" turns a line with invalid UTF-8 into a bad line
-        # instead of aborting the whole file.
-        with path.open(encoding="utf-8", errors="replace") as handle:
-            for line in handle:
+        # Read bytes and decode line by line: a line with invalid UTF-8 is a
+        # bad line, never a reason to abort the whole file.
+        with path.open("rb") as handle:
+            for raw_line in handle:
+                try:
+                    line = raw_line.decode("utf-8")
+                except UnicodeDecodeError:
+                    lines += 1
+                    bad_lines += 1
+                    continue
                 if not line.strip():
                     # Blank lines are skipped without counting them.
                     continue
@@ -52,6 +61,15 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
                     continue
                 fields = [obj.get(name) for name in ("event_id", "shipment_id", "type", "ts")]
                 if any(not isinstance(v, str) or not v.strip() for v in fields):
+                    bad_lines += 1
+                    continue
+                # The type must be one of the five documented types, and the
+                # timestamp always carries a time zone (Z or an offset).
+                if obj["type"] not in VALID_EVENT_TYPES:
+                    bad_lines += 1
+                    continue
+                if not (obj["ts"].strip().endswith("Z")
+                        or obj["ts"].strip()[-6:-5] in "+-"):
                     bad_lines += 1
                     continue
                 try:

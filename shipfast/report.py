@@ -5,7 +5,8 @@
 from __future__ import annotations
 
 import datetime as dt
-from decimal import Decimal, ROUND_HALF_EVEN
+from decimal import Decimal
+from fractions import Fraction
 
 import pandas as pd
 
@@ -60,7 +61,7 @@ def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[di
         on_time_known = 0
         on_time_yes = 0
         transit_values = []
-        revenue = Decimal("0")
+        revenue = Fraction(0)
 
         for shipment in shipments:
             metric = metrics_by_id.get(shipment.get("shipment_id"))
@@ -74,10 +75,10 @@ def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[di
                 on_time_known += 1
                 if bool(metric.get("on_time")):
                     on_time_yes += 1
-            # Revenue sums unrounded cost / rate values in Decimal, so cents
-            # never drift through float; rounding is last.
+            # Revenue sums exact cost / rate fractions, so cents never drift
+            # through float or Decimal division rounding; rounding is last.
             rate = get_rate(_created_date(shipment.get("created_at")), shipment.get("currency"))
-            revenue += Decimal(str(shipment.get("cost"))) / Decimal(str(rate))
+            revenue += Fraction(Decimal(str(shipment.get("cost")))) / Fraction(str(rate))
 
         records.append({
             "carrier_code": code,
@@ -86,7 +87,7 @@ def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[di
             "delivered": int(delivered),
             "on_time_rate": round(on_time_yes / on_time_known, 4) if on_time_known else None,
             "avg_transit_hours": round(sum(transit_values) / len(transit_values), 2) if transit_values else None,
-            "revenue_usd": float(revenue.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)) if shipments else 0.0,
+            "revenue_usd": round(float(revenue), 2) if shipments else 0.0,
         })
 
     # Object dtype from construction preserves literal None for missing

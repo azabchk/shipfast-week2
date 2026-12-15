@@ -33,7 +33,9 @@ class ApiClient:
         self.max_retries = max_retries
         self.backoff = backoff
         self.sleep = sleep
-        # Successful rate lookups are cached by the requested day.
+        # Successful rate lookups are cached by the requested day, together
+        # with the day the rates were actually published, so a cached entry
+        # is never reused outside the 7-day fallback window.
         self._rates_cache = {}
 
     def _wait_seconds(self, response, retry_number):
@@ -89,16 +91,19 @@ class ApiClient:
         """Rates for `day` (or the closest earlier day that has rates, at most 7 days back). Cached."""
         # Asking for the same day twice must not send a second request.
         if day in self._rates_cache:
-            return self._rates_cache[day]
+            return self._rates_cache[day][0]
 
         # 404 fallback: try the previous day, going back at most 7 days.
         for offset in range(8):
             candidate = day - dt.timedelta(days=offset)
             if candidate in self._rates_cache:
-                # A fallback day answered before: reuse it, send no request.
-                rates = self._rates_cache[candidate]
-                self._rates_cache[day] = rates
-                return rates
+                # A fallback day answered before: reuse it only if the rates
+                # were published inside this lookup's 7-day window.
+                rates, published = self._rates_cache[candidate]
+                if (day - published).days <= 7:
+                    self._rates_cache[day] = (rates, published)
+                    return rates
+                continue
             try:
                 payload = self.get_json("/rates", params={"date": candidate.isoformat()})
             except ApiError as error:
@@ -108,8 +113,8 @@ class ApiClient:
             rates = payload["rates"]
             # Cache under the requested day (and the day that answered), so a
             # repeated Sunday lookup does not repeat the whole fallback walk.
-            self._rates_cache[day] = rates
-            self._rates_cache[candidate] = rates
+            self._rates_cache[day] = (rates, candidate)
+            self._rates_cache[candidate] = (rates, candidate)
             return rates
 
         # No rates in the whole 8-day window.

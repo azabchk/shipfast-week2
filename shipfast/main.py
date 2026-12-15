@@ -41,7 +41,9 @@ def _format_datetime(value) -> str:
         return ""
     if isinstance(value, pd.Timestamp):
         value = value.to_pydatetime()
-    return value.strftime("%Y-%m-%d %H:%M:%S")
+    # Manual formatting keeps years below 1000 zero-padded on every platform.
+    return (f"{value.year:04d}-{value.month:02d}-{value.day:02d} "
+            f"{value.hour:02d}:{value.minute:02d}:{value.second:02d}")
 
 
 def _format_date(value) -> str:
@@ -52,7 +54,7 @@ def _format_date(value) -> str:
         value = value.date()
     elif isinstance(value, dt.datetime):
         value = value.date()
-    return value.isoformat()
+    return f"{value.year:04d}-{value.month:02d}-{value.day:02d}"
 
 
 def _format_number(value, decimals: int) -> str:
