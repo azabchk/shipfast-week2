@@ -366,3 +366,30 @@ def test_carrier_report_rules():
     assert empty["shipments"] == 0
     assert empty["on_time_rate"] is None
     assert empty["revenue_usd"] == 0.0
+
+
+# --- Fixes from the Codex code review -----------------------------------------
+
+def test_amount_decimal_precision_edges():
+    # Excess fractional digits must not round away; huge whole amounts work.
+    with pytest.raises(ValueError):
+        parse_amount(Decimal("1.00000000000000000000000000001"))
+    assert parse_amount(Decimal("1E+60")) == Decimal("1E+60")
+
+
+def test_weight_leading_decimal_point():
+    # ".5 kg" is a documented decimal weight.
+    assert parse_weight(".5 kg") == 0.5
+    assert parse_weight(",5") == 0.5
+
+
+def test_read_events_invalid_utf8_line_is_bad(tmp_path):
+    # A line with invalid UTF-8 counts as bad; later lines still process.
+    (tmp_path / "a.jsonl").write_bytes(
+        b"\xff\xfe broken\n"
+        b'{"event_id": "E1", "shipment_id": "SF-1", "type": "delivered", '
+        b'"ts": "2026-11-03T09:00:00Z"}\n'
+    )
+    events, stats = read_events(tmp_path)
+    assert stats["bad_lines"] == 1
+    assert stats["events"] == 1

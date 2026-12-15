@@ -117,7 +117,8 @@ def main(argv=None) -> int:
             _format_datetime(row["created_at"]),
             _format_date(row["promised_date"]),
             _format_number(row["weight_kg"], 3),
-            _format_number(Decimal(str(row["cost"])), 2),
+            # Format the Decimal directly: going through float can move cents.
+            f"{Decimal(str(row['cost'])):.2f}",
             row["currency"],
             row["status"],
             _format_datetime(row["updated_at"]),

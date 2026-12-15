@@ -23,12 +23,13 @@ def _quantize_money(value: Decimal) -> Decimal:
     # a value with more than two decimals is invalid, never silently rounded.
     if not value.is_finite():
         raise ValueError(f"invalid amount: {value!r}")
-    scaled = value * 100
-    if scaled != scaled.to_integral_value():
-        raise ValueError(f"amount has more than 2 decimals: {value!r}")
-    # A generous precision keeps very large amounts from failing in quantize().
+    # A generous precision (covering the exponent too) keeps the checks exact
+    # for very large or very precise Decimals instead of rounding them first.
     with localcontext() as ctx:
-        ctx.prec = max(50, len(value.as_tuple().digits) + 10)
+        ctx.prec = max(60, len(value.as_tuple().digits) + abs(value.adjusted()) + 10)
+        scaled = value * 100
+        if scaled != scaled.to_integral_value():
+            raise ValueError(f"amount has more than 2 decimals: {value!r}")
         return value.quantize(Decimal("0.01"))
 
 
@@ -215,7 +216,7 @@ def parse_weight(value) -> float | None:
 
     # A number with "." or "," as decimal separator, then an optional kg/g unit.
     # "kg" is matched before "g" so the longer unit wins.
-    match = re.fullmatch(r"([+-]?\d+(?:[.,]\d+)?)\s*(kg|g)?", text, re.IGNORECASE)
+    match = re.fullmatch(r"([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*(kg|g)?", text, re.IGNORECASE)
     if not match:
         raise ValueError(f"invalid weight: {value!r}")
     number, unit = match.groups()

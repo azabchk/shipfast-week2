@@ -171,8 +171,13 @@ def clean_shipments(raw: pd.DataFrame, carriers: list[dict], cities: dict) -> tu
 
     # Build DataFrames with exact columns and stable dtypes, even when empty.
     clean = pd.DataFrame(clean_records, columns=CLEAN_COLUMNS, dtype=object)
-    clean["created_at"] = pd.to_datetime(clean["created_at"])
-    clean["updated_at"] = pd.to_datetime(clean["updated_at"])
+    for column in ["created_at", "updated_at"]:
+        # Normal dates become datetime64; a year outside the nanosecond range
+        # stays as plain datetimes instead of aborting the whole task.
+        try:
+            clean[column] = pd.to_datetime(clean[column])
+        except (pd.errors.OutOfBoundsDatetime, ValueError, OverflowError):
+            pass
     clean["weight_kg"] = clean["weight_kg"].astype(float)
     for column in ["shipment_id", "customer_phone", "carrier_code", "origin_city",
                    "dest_city", "promised_date", "cost", "currency", "status"]:

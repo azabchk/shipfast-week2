@@ -31,7 +31,9 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
 
     for path in files:
         # Read line by line so one broken line never loses the whole file.
-        with path.open(encoding="utf-8") as handle:
+        # errors="replace" turns a line with invalid UTF-8 into a bad line
+        # instead of aborting the whole file.
+        with path.open(encoding="utf-8", errors="replace") as handle:
             for line in handle:
                 if not line.strip():
                     # Blank lines are skipped without counting them.
@@ -76,7 +78,12 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
     # Sort by timestamp, then event_id, with a fresh index.
     records.sort(key=lambda r: (r["ts"], r["event_id"]))
     events = pd.DataFrame(records, columns=EVENT_COLUMNS)
-    events["ts"] = pd.to_datetime(events["ts"])
+    try:
+        # Normal timestamps become datetime64; an out-of-range year stays as
+        # plain datetimes instead of aborting the whole read.
+        events["ts"] = pd.to_datetime(events["ts"])
+    except (pd.errors.OutOfBoundsDatetime, ValueError, OverflowError):
+        events["ts"] = events["ts"].astype(object)
     for column in ["event_id", "shipment_id", "type"]:
         events[column] = events[column].astype(object)
 

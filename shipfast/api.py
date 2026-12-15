@@ -94,6 +94,11 @@ class ApiClient:
         # 404 fallback: try the previous day, going back at most 7 days.
         for offset in range(8):
             candidate = day - dt.timedelta(days=offset)
+            if candidate in self._rates_cache:
+                # A fallback day answered before: reuse it, send no request.
+                rates = self._rates_cache[candidate]
+                self._rates_cache[day] = rates
+                return rates
             try:
                 payload = self.get_json("/rates", params={"date": candidate.isoformat()})
             except ApiError as error:
