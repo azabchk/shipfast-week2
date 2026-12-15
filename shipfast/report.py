@@ -1,0 +1,93 @@
+# Carrier report for ShipFast Week 2 (T8).
+# One row per carrier in carriers.json, including carriers with no shipments.
+# Cancelled shipments are excluded from every column.
+"""T8: carrier report."""
+from __future__ import annotations
+
+import datetime as dt
+
+import pandas as pd
+
+REPORT_COLUMNS = ["carrier_code", "carrier_name", "shipments", "delivered", "on_time_rate",
+                  "avg_transit_hours", "revenue_usd"]
+
+
+def _is_missing(value) -> bool:
+    # True for None/NaT/NaN, without treating False or 0 as missing.
+    if value is None:
+        return True
+    try:
+        return bool(pd.isna(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def _created_date(value) -> dt.date:
+    # The revenue rate is looked up by the shipment's creation date.
+    if isinstance(value, pd.Timestamp):
+        return value.date()
+    if isinstance(value, dt.datetime):
+        return value.date()
+    return value
+
+
+def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[dict], get_rate) -> pd.DataFrame:
+    """T8. One row per carrier in carriers.json, sorted by carrier_code. get_rate(date, currency) -> float."""
+    # Index metrics by shipment_id; the first row wins so duplicate metric
+    # rows can never multiply shipments or revenue.
+    metrics_by_id = {}
+    if metrics is not None and len(metrics):
+        for _, metric in metrics.iterrows():
+            metrics_by_id.setdefault(metric.get("shipment_id"), metric)
+
+    # Group non-cancelled shipments by carrier code.
+    shipments_by_carrier = {}
+    if clean is not None and len(clean):
+        for _, shipment in clean.iterrows():
+            if shipment.get("status") == "cancelled":
+                continue
+            code = str(shipment.get("carrier_code", "")).strip().upper()
+            shipments_by_carrier.setdefault(code, []).append(shipment)
+
+    records = []
+    # Every carrier appears exactly once, sorted by carrier_code.
+    for carrier in sorted(carriers, key=lambda c: str(c["code"])):
+        code = carrier["code"]
+        shipments = shipments_by_carrier.get(str(code).strip().upper(), [])
+
+        delivered = 0
+        on_time_known = 0
+        on_time_yes = 0
+        transit_values = []
+        revenue = 0.0
+
+        for shipment in shipments:
+            metric = metrics_by_id.get(shipment.get("shipment_id"))
+            if metric is not None and not _is_missing(metric.get("delivered_at")):
+                # Delivered is decided by delivered_at, not by status.
+                delivered += 1
+                if not _is_missing(metric.get("transit_hours")):
+                    transit_values.append(float(metric.get("transit_hours")))
+            if metric is not None and not _is_missing(metric.get("on_time")):
+                # Only shipments with a known on_time enter the denominator.
+                on_time_known += 1
+                if bool(metric.get("on_time")):
+                    on_time_yes += 1
+            # Revenue sums unrounded cost / rate values; rounding is last.
+            rate = get_rate(_created_date(shipment.get("created_at")), shipment.get("currency"))
+            revenue += float(shipment.get("cost")) / float(rate)
+
+        records.append({
+            "carrier_code": code,
+            "carrier_name": carrier.get("name"),
+            "shipments": int(len(shipments)),
+            "delivered": int(delivered),
+            "on_time_rate": round(on_time_yes / on_time_known, 4) if on_time_known else None,
+            "avg_transit_hours": round(sum(transit_values) / len(transit_values), 2) if transit_values else None,
+            "revenue_usd": round(revenue, 2) if shipments else 0.0,
+        })
+
+    # Object dtype from construction preserves literal None for missing
+    # rate/average instead of letting pandas coerce them to NaN.
+    report = pd.DataFrame(records, columns=REPORT_COLUMNS, dtype=object)
+    return report.reset_index(drop=True)
