@@ -38,13 +38,13 @@ def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[di
     # rows can never multiply shipments or revenue.
     metrics_by_id = {}
     if metrics is not None and len(metrics):
-        for _, metric in metrics.iterrows():
+        for metric in metrics.to_dict("records"):
             metrics_by_id.setdefault(metric.get("shipment_id"), metric)
 
     # Group non-cancelled shipments by carrier code.
     shipments_by_carrier = {}
     if clean is not None and len(clean):
-        for _, shipment in clean.iterrows():
+        for shipment in clean.to_dict("records"):
             if shipment.get("status") == "cancelled":
                 continue
             code = str(shipment.get("carrier_code", "")).strip().upper()

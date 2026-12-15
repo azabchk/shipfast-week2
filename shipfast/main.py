@@ -65,7 +65,8 @@ def _format_number(value, decimals: int) -> str:
 def _write_csv(path, header, rows) -> None:
     # Write one UTF-8 CSV file with an exact header and no index column.
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
+        # Unix line endings, matching pandas to_csv byte for byte.
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
 

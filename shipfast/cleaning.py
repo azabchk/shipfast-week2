@@ -77,8 +77,8 @@ def clean_shipments(raw: pd.DataFrame, carriers: list[dict], cities: dict) -> tu
 
     # Walk rows positionally: row number n is the n-th data row, counting from 1,
     # whatever the DataFrame index says.
-    for row_number, (_, row) in enumerate(raw.iterrows(), start=1):
-        record = {column: _text(row.get(column, "")) for column in raw.columns}
+    for row_number, raw_record in enumerate(raw.to_dict("records"), start=1):
+        record = {column: _text(raw_record.get(column, "")) for column in raw.columns}
         shipment_id = record.get("shipment_id", "").strip()
 
         # Step 1: a row with an empty shipment_id is rejected at once.

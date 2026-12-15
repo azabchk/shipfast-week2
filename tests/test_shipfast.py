@@ -393,3 +393,72 @@ def test_read_events_invalid_utf8_line_is_bad(tmp_path):
     events, stats = read_events(tmp_path)
     assert stats["bad_lines"] == 1
     assert stats["events"] == 1
+
+
+# --- Empty inputs and end-to-end pipeline --------------------------------------
+
+def test_empty_inputs_keep_columns(tmp_path):
+    # Empty data must still produce exact columns, not exceptions.
+    clean, rejects = clean_shipments(_raw([]), CARRIERS, CITIES)
+    assert list(clean.columns)[0] == "shipment_id" and len(clean) == 0
+    assert list(rejects.columns) == ["row", "shipment_id", "reason"]
+    events, stats = read_events(tmp_path)
+    assert stats == {"files": 0, "lines": 0, "bad_lines": 0, "duplicates": 0, "events": 0}
+    metrics = delivery_metrics(clean, events)
+    assert list(metrics.columns) == ["shipment_id", "delivered_at", "transit_hours", "on_time"]
+    report = carrier_report(clean, metrics, CARRIERS, lambda day, currency: 1.0)
+    assert len(report) == len(CARRIERS)
+    assert (report["shipments"] == 0).all()
+
+
+def test_amount_format_roundtrip():
+    # Every documented spelling of the same amount parses to the same Decimal.
+    spellings = ["1250.50", "1250,50", "1,250.50", "1.250,50", "1 250,50",
+                 "$1,250.50", "1250.50 USD"]
+    assert {parse_amount(s) for s in spellings} == {Decimal("1250.50")}
+
+
+def test_pipeline_end_to_end(tmp_path, monkeypatch):
+    # The CLI writes all five files with exact formats on a tiny dataset.
+    import shipfast.main as main_module
+
+    data = tmp_path / "data"
+    (data / "events").mkdir(parents=True)
+    (data / "carriers.json").write_text(json.dumps(
+        {"carriers": [{"code": "SWF", "name": "Swift", "active": True}]}), encoding="utf-8")
+    (data / "cities.json").write_text(json.dumps({"Tashkent": [], "Bukhara": []}), encoding="utf-8")
+    (data / "shipments.csv").write_text(
+        "shipment_id,customer_phone,carrier_code,origin_city,dest_city,created_at,"
+        "promised_date,weight_kg,cost,currency,status,updated_at\n"
+        "SF-1,901234567,SWF,Tashkent,Bukhara,2026-11-03 09:00:00,2026-11-05,"
+        "1.5,12800,UZS,delivered,2026-11-03 10:00:00\n",
+        encoding="utf-8")
+    (data / "events" / "a.jsonl").write_text(
+        '{"event_id": "E1", "shipment_id": "SF-1", "type": "delivered", '
+        '"ts": "2026-11-04T09:00:00+05:00"}\n', encoding="utf-8")
+
+    class FakeClient:
+        # Stand-in API client: fixed rate, two customers.
+        def __init__(self, *args):
+            pass
+
+        def get_rate(self, day, currency):
+            return 12800.0
+
+        def get_all_customers(self):
+            return [{"id": 1}, {"id": 2}]
+
+    monkeypatch.setattr(main_module, "ApiClient", FakeClient)
+    out = tmp_path / "out"
+    assert main_module.main(["--data", str(data), "--out", str(out),
+                             "--api-url", "http://api", "--api-key", "key"]) == 0
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert summary == {"rows_read": 1, "clean": 1, "rejected": 0, "rejects_by_reason": {},
+                       "events": {"files": 1, "lines": 1, "bad_lines": 0,
+                                  "duplicates": 0, "events": 1},
+                       "customers": 2}
+    metrics_csv = (out / "delivery_metrics.csv").read_text(encoding="utf-8")
+    assert "SF-1,2026-11-04 09:00:00,24.00,true" in metrics_csv
+    assert "\r" not in metrics_csv
+    report_csv = (out / "carrier_report.csv").read_text(encoding="utf-8")
+    assert "SWF,Swift,1,1,1.0000,24.00,1.00" in report_csv

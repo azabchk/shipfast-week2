@@ -137,18 +137,20 @@ def delivery_metrics(clean: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     # Index delivered events by shipment, keeping every candidate timestamp.
     delivered_by_shipment = {}
     if events is not None and len(events):
-        for _, event in events.iterrows():
-            if event.get("type") != "delivered":
+        for shipment_id, event_type, raw_ts in zip(
+            events["shipment_id"], events["type"], events["ts"]
+        ):
+            if event_type != "delivered":
                 continue
-            ts = _as_datetime(event.get("ts"))
+            ts = _as_datetime(raw_ts)
             if ts is None:
                 continue
-            delivered_by_shipment.setdefault(event.get("shipment_id"), []).append(ts)
+            delivered_by_shipment.setdefault(shipment_id, []).append(ts)
 
     records = []
     # One row for every clean shipment, sorted by shipment_id.
     ordered = clean.sort_values("shipment_id", kind="mergesort") if len(clean) else clean
-    for _, shipment in ordered.iterrows():
+    for shipment in ordered.to_dict("records"):
         shipment_id = shipment.get("shipment_id")
         created_at = _as_datetime(shipment.get("created_at"))
         promised_date = _as_date(shipment.get("promised_date"))
