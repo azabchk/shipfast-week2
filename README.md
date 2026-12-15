@@ -1,3 +1,5 @@
+GitHub: https://github.com/azabchk/shipfast-week2
+
 # Week 2 — Python for Data Engineering · ShipFast Logistics
 
 **Deadline: Sunday 20 December 2026, 23:59 (Tashkent time).** Submit on Datacademy.uz.
@@ -109,3 +111,35 @@ are in TASKS.md).
 - Libraries: the standard library, plus pandas, requests and psycopg (already in `requirements.txt`).
 - AI tools are allowed for learning and help. You must be able to explain every line in the defense.
 - Questions: ask in the discussion group. Answers are shared with everyone.
+
+---
+
+## Solution notes
+
+The pipeline is implemented task by task in `shipfast/`, with explanatory
+comments in every module:
+
+| Module | Tasks | What it does |
+|---|---|---|
+| `parsing.py` | T1–T3 | Strict money/datetime/date/weight/phone parsing. Empty input returns `None`; anything outside the documented shapes raises `ValueError` — the parsers never guess. Money is `Decimal` with exactly two places; every datetime is naive Tashkent time (UTC+5). |
+| `cleaning.py` | T4 | Rejects missing ids, keeps the latest version of each shipment (later row wins a tie), then validates in the documented order and reports only the first reject reason. |
+| `events.py` | T5–T6 | Reads `*.jsonl` in file-name order, counts bad lines and duplicates (first valid `event_id` wins), and computes delivery from events: earliest `delivered` event not before creation; cancelled shipments are never delivered. |
+| `api.py` | T7 | `requests` client with retries on 429/500/502/503/504, timeouts and connection errors; `Retry-After` replaces the exponential wait; all waiting goes through the injected `sleep`. Rates fall back up to 7 days on 404 and are cached; customers follow `next_page`. |
+| `report.py` | T8 | One row per carrier (including empty and inactive ones), cancelled shipments excluded everywhere, revenue summed unrounded and rounded last. |
+| `load.py` | T9 | Idempotent PostgreSQL upsert: a stored row is updated only when the incoming `updated_at` is strictly newer, so re-running the load changes nothing. |
+| `main.py` | T10 | The CLI pipeline writing `clean_shipments.csv`, `rejects.csv`, `delivery_metrics.csv`, `carrier_report.csv` and `summary.json` with the exact documented formats. |
+
+### Verification
+
+```bash
+pytest -q
+python mock_api/server.py
+python -m shipfast.main --data data --out out --api-url http://localhost:8000 --api-key dev-key
+```
+
+On the public dataset the pipeline reproduces the documented checkpoint
+exactly: `rows_read` 35680, `clean` 28068, `rejected` 1970, `customers` 2500.
+The test suite (`tests/test_shipfast.py`) covers the separator traps in money
+parsing, time-zone conversion, reject-reason order, bad/duplicate event lines,
+retry and `Retry-After` behaviour with a fake transport, rate fallback and
+caching, pagination, and the carrier-report rules.
