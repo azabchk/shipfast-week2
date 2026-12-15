@@ -52,7 +52,11 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
                 # A bad line: invalid JSON, not an object, a missing/empty
                 # field, or a timestamp that cannot be parsed.
                 try:
-                    obj = json.loads(line)
+                    # parse_constant rejects NaN/Infinity, which are not JSON.
+                    obj = json.loads(
+                        line,
+                        parse_constant=lambda name: (_ for _ in ()).throw(ValueError(name)),
+                    )
                 except (json.JSONDecodeError, ValueError):
                     bad_lines += 1
                     continue

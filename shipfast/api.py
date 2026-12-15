@@ -35,8 +35,10 @@ class ApiClient:
         self.sleep = sleep
         # Successful rate lookups are cached by the requested day, together
         # with the day the rates were actually published, so a cached entry
-        # is never reused outside the 7-day fallback window.
+        # is never reused outside the 7-day fallback window. Days with no
+        # rates in the whole window are cached too.
         self._rates_cache = {}
+        self._rates_missing = set()
 
     def _wait_seconds(self, response, retry_number):
         # A Retry-After header (seconds) replaces the exponential wait for
@@ -92,6 +94,8 @@ class ApiClient:
         # Asking for the same day twice must not send a second request.
         if day in self._rates_cache:
             return self._rates_cache[day][0]
+        if day in self._rates_missing:
+            raise ApiError(404)
 
         # 404 fallback: try the previous day, going back at most 7 days.
         for offset in range(8):

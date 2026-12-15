@@ -462,3 +462,23 @@ def test_pipeline_end_to_end(tmp_path, monkeypatch):
     assert "\r" not in metrics_csv
     report_csv = (out / "carrier_report.csv").read_text(encoding="utf-8")
     assert "SWF,Swift,1,1,1.0000,24.00,1.00" in report_csv
+
+
+def test_revenue_exact_cent_rounding():
+    # Exact 2.675 rounds half-even to 2.68, never 2.67 through float error.
+    clean = pd.DataFrame([{"shipment_id": "SF-1", "carrier_code": "SWF",
+                           "status": "delivered", "created_at": dt.datetime(2026, 11, 3, 9),
+                           "cost": Decimal("2.675"), "currency": "USD"}])
+    metrics = pd.DataFrame([{"shipment_id": "SF-1", "delivered_at": None,
+                             "transit_hours": None, "on_time": None}])
+    report = carrier_report(clean, metrics, CARRIERS, lambda day, currency: 1.0)
+    assert report.set_index("carrier_code").loc["SWF", "revenue_usd"] == 2.68
+
+
+def test_events_reject_nan_constant(tmp_path):
+    # NaN is not valid JSON, so the line is bad.
+    (tmp_path / "a.jsonl").write_text(
+        '{"event_id": "E1", "shipment_id": "SF-1", "type": "delivered", '
+        '"ts": "2026-11-04T09:00:00+05:00", "reading": NaN}\n', encoding="utf-8")
+    events, stats = read_events(tmp_path)
+    assert stats["bad_lines"] == 1 and len(events) == 0

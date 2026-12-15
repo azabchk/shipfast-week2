@@ -33,6 +33,16 @@ def _created_date(value) -> dt.date:
     return value
 
 
+def _round_cents(value):
+    # Round an exact fraction to cents, half-even, without float error.
+    cents = value * 100
+    floor = cents.numerator // cents.denominator
+    remainder = cents - floor
+    if remainder > Fraction(1, 2) or (remainder == Fraction(1, 2) and floor % 2 == 1):
+        floor += 1
+    return floor / 100
+
+
 def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[dict], get_rate) -> pd.DataFrame:
     """T8. One row per carrier in carriers.json, sorted by carrier_code. get_rate(date, currency) -> float."""
     # Index metrics by shipment_id; the first row wins so duplicate metric
@@ -87,7 +97,7 @@ def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[di
             "delivered": int(delivered),
             "on_time_rate": round(on_time_yes / on_time_known, 4) if on_time_known else None,
             "avg_transit_hours": round(sum(transit_values) / len(transit_values), 2) if transit_values else None,
-            "revenue_usd": round(float(revenue), 2) if shipments else 0.0,
+            "revenue_usd": _round_cents(revenue) if shipments else 0.0,
         })
 
     # Object dtype from construction preserves literal None for missing
