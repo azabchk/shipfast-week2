@@ -13,11 +13,10 @@ This pipeline turns that mess into answers the operations team can trust:
 which carrier delivers on time, how long delivery really takes, and how much
 revenue each carrier brought in US dollars.
 
-Built for Week 2 of the DATAI Services data-engineering internship
-(Python for Data Engineering). The full business rules live in
-[DATASET.md](DATASET.md) and the task list in [TASKS.md](TASKS.md).
-Grading runs the code on a hidden dataset, so every function is written to
-the documented rules, never to the visible data.
+Built during the DATAI Services data-engineering internship. The full
+business rules live in [DATASET.md](DATASET.md) and the task list in
+[TASKS.md](TASKS.md); every function is written to those documented rules,
+never to one visible dataset.
 
 ## Results on the public dataset
 
@@ -63,8 +62,7 @@ flowchart LR
 | `shipfast/main.py` | T10 | The command-line pipeline writing `clean_shipments.csv`, `rejects.csv`, `delivery_metrics.csv`, `carrier_report.csv`, and `summary.json` in the exact documented formats. |
 
 Every module opens with an explanatory header comment, and every function
-carries a docstring plus section comments in English, so the code can be
-explained and changed live in the defense.
+carries a docstring; inline comments explain decisions, not syntax.
 
 ## Design decisions
 
@@ -122,7 +120,8 @@ With the full internship dataset, put it in `data/` (shipments.csv,
 carriers.json, cities.json, events/) and run the same command with
 `--data data`.
 
-For the PostgreSQL load (T9), start the database and pass a DSN:
+For the PostgreSQL load, start the database and pass a DSN. The API key
+and database password below are local demo credentials only:
 
 ```bash
 docker compose up -d
@@ -176,7 +175,8 @@ python -m shipfast.main --data data --out out \
 3.12 on every push, plus a smoke job that runs the documented CLI on
 `sample_data/` against the mock API and a real PostgreSQL, twice, and
 checks the five output files. The unit pipeline test uses a fake API
-client; the smoke job is the real integration evidence. Coverage includes the separator traps in money parsing,
+client; the smoke job is the real integration evidence. Unit coverage is
+85% overall (the PostgreSQL load is covered by the integration test). Coverage includes the separator traps in money parsing,
 time-zone conversion, reject-reason order, bad and duplicate event lines,
 retry and `Retry-After` behavior with a fake transport, rate fallback and
 caching, pagination, carrier-report rounding, empty inputs, and an
@@ -195,3 +195,5 @@ docker-compose.yml local PostgreSQL for the load step
 ```
 
 The raw dataset (`data/`) and pipeline output (`out/`) are not committed.
+`examples/out/` holds the five output files from the sample run, so the
+result is visible without running anything.
