@@ -1,5 +1,6 @@
 # Run the full test suite on every push and pull request, on the two
-# Python versions the project supports.
+# Python versions the project is tested with, plus an end-to-end smoke
+# run against the mock API and a real PostgreSQL.
 name: tests
 
 on:
@@ -10,6 +11,7 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
@@ -20,4 +22,42 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
+
+  smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shipfast
+          POSTGRES_PASSWORD: shipfast
+          POSTGRES_DB: shipfast
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U shipfast"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run the pipeline on the sample data, twice
+        run: |
+          python mock_api/server.py --port 8000 --customers sample_data/customers.json --no-failures &
+          sleep 2
+          python -m shipfast.main --data sample_data --out out \
+            --api-url http://localhost:8000 --api-key dev-key \
+            --dsn postgresql://shipfast:shipfast@localhost:5433/shipfast
+          python -m shipfast.main --data sample_data --out out \
+            --api-url http://localhost:8000 --api-key dev-key \
+            --dsn postgresql://shipfast:shipfast@localhost:5433/shipfast
+          ls out/clean_shipments.csv out/rejects.csv out/delivery_metrics.csv \
+             out/carrier_report.csv out/summary.json
+          grep -q '"rows_read": 5' out/summary.json
+          grep -q '"clean": 2' out/summary.json
