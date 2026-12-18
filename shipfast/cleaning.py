@@ -69,7 +69,13 @@ def _normalize_status(value: str) -> str:
 
 
 def clean_shipments(raw: pd.DataFrame, carriers: list[dict], cities: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """T4. Returns (clean, rejects). See TASKS.md for the exact rules, columns and order."""
+    """Clean raw shipments into (clean, rejects).
+
+    The winning version of each shipment (greatest updated_at, later file
+    row on a tie) is selected before validation, so an invalid latest
+    version rejects the shipment. Reject row numbers are one-based data
+    rows, and only the first failing reason is reported.
+    """
     # Reference lookups: carrier codes match after trim + upper-case (inactive
     # carriers are still valid); cities match after trim + casefold.
     carrier_codes = {str(c["code"]).strip().upper() for c in carriers}

@@ -157,7 +157,12 @@ def _as_date(value):
 
 
 def delivery_metrics(clean: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
-    """T6. One row per clean shipment: shipment_id, delivered_at, transit_hours, on_time."""
+    """Delivery metrics per clean shipment, decided by events.
+
+    delivered_at is the earliest delivered event not before creation;
+    cancelled shipments are never delivered. on_time is True/False when
+    both the delivery and promised dates exist, otherwise None.
+    """
     # Index delivered events by shipment, keeping every candidate timestamp.
     delivered_by_shipment = {}
     if events is not None and len(events):

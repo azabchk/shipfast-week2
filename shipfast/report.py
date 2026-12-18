@@ -47,7 +47,12 @@ def _round_cents(value):
 
 
 def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[dict], get_rate) -> pd.DataFrame:
-    """T8. One row per carrier in carriers.json, sorted by carrier_code. get_rate(date, currency) -> float."""
+    """One row per carrier, cancelled shipments excluded everywhere.
+
+    get_rate(date, currency) returns units of currency per 1 USD, so
+    revenue sums cost / rate. on_time_rate divides by shipments whose
+    on_time is known, not by all delivered shipments.
+    """
     # Index metrics by shipment_id; the first row wins so duplicate metric
     # rows can never multiply shipments or revenue.
     metrics_by_id = {}

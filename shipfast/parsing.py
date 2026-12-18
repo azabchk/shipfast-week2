@@ -19,7 +19,7 @@ _CURRENCY_TOKEN = re.compile(r"so['’]m|som|uzs|usd|kzt", re.IGNORECASE)
 
 
 def _quantize_money(value: Decimal) -> Decimal:
-    """Round a Decimal to exactly two places, rejecting finer precision."""
+    """Return a Decimal at exactly two places; reject finer precision."""
     # Return the Decimal with exactly two decimal places, without rounding:
     # a value with more than two decimals is invalid, never silently rounded.
     if not value.is_finite():

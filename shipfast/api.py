@@ -122,7 +122,9 @@ class ApiClient:
             self._rates_cache[candidate] = (rates, candidate)
             return rates
 
-        # No rates in the whole 8-day window.
+        # No rates in the whole 8-day window; cache the miss so asking for
+        # the same day again sends no second request.
+        self._rates_missing.add(day)
         raise ApiError(404, f"no rates for {day} or the previous 7 days")
 
     def get_rate(self, day: dt.date, currency: str) -> float:
