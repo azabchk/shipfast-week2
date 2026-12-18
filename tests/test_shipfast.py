@@ -16,7 +16,6 @@ from shipfast.events import delivery_metrics, read_events
 from shipfast.parsing import normalize_phone, parse_amount, parse_date, parse_datetime, parse_weight
 from shipfast.report import carrier_report
 
-
 # --- T1: money parsing -------------------------------------------------------
 
 @pytest.mark.parametrize("text,expected", [
@@ -390,7 +389,7 @@ def test_read_events_invalid_utf8_line_is_bad(tmp_path):
         b'{"event_id": "E1", "shipment_id": "SF-1", "type": "delivered", '
         b'"ts": "2026-11-03T09:00:00Z"}\n'
     )
-    events, stats = read_events(tmp_path)
+    _events, stats = read_events(tmp_path)
     assert stats["bad_lines"] == 1
     assert stats["events"] == 1
 
@@ -400,7 +399,7 @@ def test_read_events_invalid_utf8_line_is_bad(tmp_path):
 def test_empty_inputs_keep_columns(tmp_path):
     # Empty data must still produce exact columns, not exceptions.
     clean, rejects = clean_shipments(_raw([]), CARRIERS, CITIES)
-    assert list(clean.columns)[0] == "shipment_id" and len(clean) == 0
+    assert next(iter(clean.columns)) == "shipment_id" and len(clean) == 0
     assert list(rejects.columns) == ["row", "shipment_id", "reason"]
     events, stats = read_events(tmp_path)
     assert stats == {"files": 0, "lines": 0, "bad_lines": 0, "duplicates": 0, "events": 0}
@@ -459,7 +458,13 @@ def test_pipeline_end_to_end(tmp_path, monkeypatch):
                        "customers": 2}
     metrics_csv = (out / "delivery_metrics.csv").read_text(encoding="utf-8")
     assert "SF-1,2026-11-04 09:00:00,24.00,true" in metrics_csv
-    assert "\r" not in metrics_csv
+    # Raw bytes: text mode would translate CRLF and hide a line-ending bug.
+    metrics_bytes = (out / "delivery_metrics.csv").read_bytes()
+    assert b"\r" not in metrics_bytes and metrics_bytes.endswith(b"\n")
+    clean_csv = (out / "clean_shipments.csv").read_text(encoding="utf-8")
+    assert "SF-1,+998901234567,SWF,Tashkent,Bukhara" in clean_csv
+    rejects_csv = (out / "rejects.csv").read_text(encoding="utf-8")
+    assert rejects_csv == "row,shipment_id,reason\n"
     report_csv = (out / "carrier_report.csv").read_text(encoding="utf-8")
     assert "SWF,Swift,1,1,1.0000,24.00,1.00" in report_csv
 

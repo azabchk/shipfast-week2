@@ -47,6 +47,10 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: PostgreSQL load integration test
+        env:
+          SHIPFAST_TEST_DSN: postgresql://shipfast:shipfast@localhost:5433/shipfast
+        run: python -m pytest -q tests/test_load_integration.py
       - name: Run the pipeline on the sample data, twice
         run: |
           python mock_api/server.py --port 8000 --customers sample_data/customers.json --no-failures &
@@ -61,3 +65,15 @@ jobs:
              out/carrier_report.csv out/summary.json
           grep -q '"rows_read": 5' out/summary.json
           grep -q '"clean": 2' out/summary.json
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ruff
+        run: |
+          pip install ruff
+          ruff check shipfast tests
