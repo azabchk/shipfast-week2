@@ -26,10 +26,12 @@ the documented rules, never to the visible data.
 | Rows read | 35,680 |
 | Clean shipments | 28,068 |
 | Rejected rows (with first failing reason) | 1,970 |
+| Superseded older versions dropped | 5,642 |
 | Event lines processed | 113,140 (263 bad, 3,340 duplicates) |
 | Customers downloaded | 2,500 |
 
-These reproduce the documented checkpoint exactly.
+Clean + rejected + superseded = rows read, and the counts reproduce the
+documented checkpoint exactly.
 
 ## Architecture
 
@@ -83,11 +85,12 @@ explained and changed live in the defense.
   `sleep`, honors `Retry-After`, and raises `ApiError` with the last status
   after `max_retries` retries.
 - **Re-runs are safe.** The Postgres load is an upsert guarded by
-  `updated_at`; running the pipeline twice changes nothing.
+  `updated_at`, so re-running it changes nothing in the database. The CSV
+  outputs are overwritten with the same content.
 
 ## Run it
 
-You need Python 3.11 or newer.
+Tested on Python 3.11 and 3.12 (CI runs both).
 
 ```bash
 python -m venv .venv
@@ -96,18 +99,28 @@ pip install -r requirements.txt
 pytest -q
 ```
 
-Start the partner API in a second terminal and keep it running:
+Try it immediately on the small synthetic sample in `sample_data/` — no
+internship dataset needed. Start the partner API in a second terminal:
 
 ```bash
-python mock_api/server.py          # http://localhost:8000, API key: dev-key
+python mock_api/server.py --customers sample_data/customers.json --no-failures
 ```
 
-Run the whole pipeline:
+Run the whole pipeline on the sample:
 
 ```bash
-python -m shipfast.main --data data --out out \
+python -m shipfast.main --data sample_data --out out \
     --api-url http://localhost:8000 --api-key dev-key
 ```
+
+Expected `out/summary.json`: 5 rows read, 2 clean, 2 rejected
+(`MISSING_ID`, `UNKNOWN_CARRIER`), 1 bad event line, 1 duplicate,
+1 customer. The `SWF` row in `out/carrier_report.csv` shows 1 shipment,
+delivered on time, 24.00 average transit hours.
+
+With the full internship dataset, put it in `data/` (shipments.csv,
+carriers.json, cities.json, events/) and run the same command with
+`--data data`.
 
 For the PostgreSQL load (T9), start the database and pass a DSN:
 
@@ -160,7 +173,10 @@ python -m shipfast.main --data data --out out \
 ## Tests
 
 `tests/test_shipfast.py` holds 82 tests, and CI runs them on Python 3.11 and
-3.12 on every push. Coverage includes the separator traps in money parsing,
+3.12 on every push, plus a smoke job that runs the documented CLI on
+`sample_data/` against the mock API and a real PostgreSQL, twice, and
+checks the five output files. The unit pipeline test uses a fake API
+client; the smoke job is the real integration evidence. Coverage includes the separator traps in money parsing,
 time-zone conversion, reject-reason order, bad and duplicate event lines,
 retry and `Retry-After` behavior with a fake transport, rate fallback and
 caching, pagination, carrier-report rounding, empty inputs, and an

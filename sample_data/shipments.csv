@@ -1,0 +1,6 @@
+shipment_id,customer_phone,carrier_code,origin_city,dest_city,created_at,promised_date,weight_kg,cost,currency,status,updated_at
+SF-1,90 123 45 67,swf,Toshkent,Бухара,2026-11-03 09:00:00,2026-11-05,1500g,"12 800,00",uzs,Delivered,2026-11-03 10:00:00
+SF-1,90 123 45 67,SWF,Tashkent,Bukhara,2026-11-03 09:00:00,2026-11-05,1.5,12800,UZS,in-transit,2026-11-03 09:30:00
+SF-2,+998901234568,BRQ,Samarkand,Tashkent,03.11.2026 08:00,2026-11-04,2,25.50,USD,cancelled,2026-11-03 12:00:00
+SF-3,901234569,XXX,Tashkent,Bukhara,2026-11-03 09:00:00,2026-11-05,1,100,UZS,created,2026-11-03 10:00:00
+,901234570,SWF,Tashkent,Bukhara,2026-11-03 09:00:00,2026-11-05,1,100,UZS,created,2026-11-03 10:00:00

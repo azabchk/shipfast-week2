@@ -1,0 +1,5 @@
+{"event_id": "E1", "shipment_id": "SF-1", "type": "picked_up", "ts": "2026-11-03T05:00:00Z"}
+{"event_id": "E2", "shipment_id": "SF-1", "type": "delivered", "ts": "2026-11-04T09:00:00+05:00"}
+{"event_id": "E2", "shipment_id": "SF-1", "type": "delivered", "ts": "2026-11-04T10:00:00+05:00"}
+{"event_id": "E3", "shipment_id": "SF-2", "type": "delivered", "ts": "2026-11-04T11:00:00+03:00"}
+not json at all
