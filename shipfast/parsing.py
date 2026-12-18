@@ -20,7 +20,6 @@ _CURRENCY_TOKEN = re.compile(r"so['’]m|som|uzs|usd|kzt", re.IGNORECASE)
 
 def _quantize_money(value: Decimal) -> Decimal:
     """Return a Decimal at exactly two places; reject finer precision."""
-    # Return the Decimal with exactly two decimal places, without rounding:
     # a value with more than two decimals is invalid, never silently rounded.
     if not value.is_finite():
         raise ValueError(f"invalid amount: {value!r}")
@@ -114,7 +113,6 @@ def parse_amount(value) -> Decimal | None:
 
 def _make_datetime(year, month, day, hour, minute, second, original) -> dt.datetime:
     """Build a datetime, turning impossible dates into ValueError."""
-    # Build a datetime, turning impossible dates/times into ValueError.
     try:
         return dt.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second))
     except ValueError:

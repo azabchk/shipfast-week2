@@ -3,6 +3,14 @@ GitHub: https://github.com/azabchk/shipfast-week2
 # ShipFast Logistics — Python Data Pipeline
 
 [![tests](https://github.com/azabchk/shipfast-week2/actions/workflows/tests.yml/badge.svg)](https://github.com/azabchk/shipfast-week2/actions/workflows/tests.yml)
+![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
+![Ruff](https://img.shields.io/badge/lint-ruff-orange)
+
+**Contents:** [Results](#results-on-the-public-dataset) ·
+[Architecture](#architecture) · [Modules](#modules) ·
+[Design decisions](#design-decisions) · [Run it](#run-it) ·
+[Sample output](#sample-output) · [Limitations](#limitations-and-next-steps) ·
+[Tests](#tests) · [Layout](#repository-layout)
 
 A production-style data pipeline for a delivery aggregator in Uzbekistan and
 Kazakhstan. ShipFast does not own trucks: partner carriers move the parcels,

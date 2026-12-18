@@ -24,7 +24,11 @@ class ApiError(Exception):
 
 class ApiClient:
     def __init__(self, base_url, api_key, timeout=2.0, max_retries=4, backoff=0.5, sleep=time.sleep):
-        """Keep every argument. Always wait with self.sleep (never time.sleep directly): tests replace it."""
+        """Configure the client and its retry policy.
+
+        All waiting goes through the injected sleep function, so retry
+        timing is testable without real delays.
+        """
         # Store the configuration; a trailing slash on base_url is normalised
         # so base_url + path never produces a double slash.
         self.base_url = str(base_url).rstrip("/")

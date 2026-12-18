@@ -22,7 +22,7 @@ VALID_STATUSES = {"created", "in_transit", "delivered", "cancelled", "lost"}
 
 
 def load_reference(data_dir) -> tuple[list[dict], dict]:
-    """Given: returns (carriers, cities) from carriers.json and cities.json."""
+    """Load the carrier list and city aliases from the data directory."""
     # Read the two reference files exactly as provided by the task.
     d = pathlib.Path(data_dir)
     carriers = json.loads((d / "carriers.json").read_text(encoding="utf-8"))["carriers"]
@@ -31,7 +31,7 @@ def load_reference(data_dir) -> tuple[list[dict], dict]:
 
 
 def read_shipments(path) -> pd.DataFrame:
-    """Given: every column as a string, empty cells as "" (not NaN)."""
+    """Read shipments.csv with every column as text; empty cells stay ""."""
     # Keep every value as text so the parsers see the original spellings.
     return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
 
