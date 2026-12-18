@@ -121,6 +121,7 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
 
 
 def _as_datetime(value):
+    """Coerce a cell to a naive datetime, or None when it is missing."""
     # Convert Timestamp/datetime values to a naive datetime; None/NaT stays None.
     if value is None:
         return None
@@ -137,6 +138,7 @@ def _as_datetime(value):
 
 
 def _as_date(value):
+    """Coerce a cell to a date, or None when it is missing."""
     # Convert date/Timestamp/datetime values to a plain date; None/NaT stays None.
     if value is None:
         return None

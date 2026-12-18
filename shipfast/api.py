@@ -41,6 +41,7 @@ class ApiClient:
         self._rates_missing = set()
 
     def _wait_seconds(self, response, retry_number):
+        """Seconds to wait before retry number k; Retry-After wins over backoff."""
         # A Retry-After header (seconds) replaces the exponential wait for
         # this retry only; an unreadable header falls back to backoff.
         headers = getattr(response, "headers", None) or {}

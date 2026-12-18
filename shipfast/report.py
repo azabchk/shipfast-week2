@@ -15,6 +15,7 @@ REPORT_COLUMNS = ["carrier_code", "carrier_name", "shipments", "delivered", "on_
 
 
 def _is_missing(value) -> bool:
+    """True for None, NaT, and NaN: the three shapes of a missing cell."""
     # True for None/NaT/NaN, without treating False or 0 as missing.
     if value is None:
         return True
@@ -25,6 +26,7 @@ def _is_missing(value) -> bool:
 
 
 def _created_date(value) -> dt.date:
+    """The calendar date a shipment was created, for rate lookup."""
     # The revenue rate is looked up by the shipment's creation date.
     if isinstance(value, pd.Timestamp):
         return value.date()
@@ -34,6 +36,7 @@ def _created_date(value) -> dt.date:
 
 
 def _round_cents(value):
+    """Round an exact fraction to cents, half-even, without float error."""
     # Round an exact fraction to cents, half-even, without float error.
     cents = value * 100
     floor = cents.numerator // cents.denominator

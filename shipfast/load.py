@@ -56,6 +56,7 @@ WHERE EXCLUDED.updated_at > shipfast.shipments.updated_at
 
 
 def _db_value(column, value):
+    """Convert a pandas/numpy cell to a plain value psycopg can store."""
     # Convert pandas/numpy values to native Python types for psycopg, and
     # None/NaT/NaN in nullable fields to SQL NULL.
     if value is None:

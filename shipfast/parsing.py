@@ -19,6 +19,7 @@ _CURRENCY_TOKEN = re.compile(r"so['’]m|som|uzs|usd|kzt", re.IGNORECASE)
 
 
 def _quantize_money(value: Decimal) -> Decimal:
+    """Round a Decimal to exactly two places, rejecting finer precision."""
     # Return the Decimal with exactly two decimal places, without rounding:
     # a value with more than two decimals is invalid, never silently rounded.
     if not value.is_finite():
@@ -34,6 +35,7 @@ def _quantize_money(value: Decimal) -> Decimal:
 
 
 def _valid_thousands_groups(integer_part: str, separator: str) -> bool:
+    """True when digit groups follow thousands grouping rules."""
     # Thousands grouping: first group 1-3 digits, every later group exactly 3.
     return re.fullmatch(r"\d{1,3}(?:%s\d{3})+" % re.escape(separator), integer_part) is not None
 
@@ -111,6 +113,7 @@ def parse_amount(value) -> Decimal | None:
 
 
 def _make_datetime(year, month, day, hour, minute, second, original) -> dt.datetime:
+    """Build a datetime, turning impossible dates into ValueError."""
     # Build a datetime, turning impossible dates/times into ValueError.
     try:
         return dt.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second))

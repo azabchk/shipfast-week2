@@ -26,6 +26,7 @@ from .report import REPORT_COLUMNS, carrier_report
 
 
 def _is_missing(value) -> bool:
+    """True for None, NaT, and NaN: the three shapes of a missing cell."""
     # True for None/NaT/NaN; missing values are written as empty CSV fields.
     if value is None:
         return True
@@ -36,6 +37,7 @@ def _is_missing(value) -> bool:
 
 
 def _format_datetime(value) -> str:
+    """Format a datetime as YYYY-MM-DD HH:MM:SS, empty when missing."""
     # Datetimes are written as YYYY-MM-DD HH:MM:SS, empty when missing.
     if _is_missing(value):
         return ""
@@ -47,6 +49,7 @@ def _format_datetime(value) -> str:
 
 
 def _format_date(value) -> str:
+    """Format a date as YYYY-MM-DD, empty when missing."""
     # Dates are written as YYYY-MM-DD, empty when missing.
     if _is_missing(value):
         return ""
@@ -58,6 +61,7 @@ def _format_date(value) -> str:
 
 
 def _format_number(value, decimals: int) -> str:
+    """Format a number with fixed decimals, empty when missing."""
     # Fixed-decimal formatting, empty when missing (0 still prints as 0.00).
     if _is_missing(value):
         return ""
@@ -65,6 +69,7 @@ def _format_number(value, decimals: int) -> str:
 
 
 def _write_csv(path, header, rows) -> None:
+    """Write rows to a CSV file with a header and Unix line endings."""
     # Write one UTF-8 CSV file with an exact header and no index column.
     with path.open("w", newline="", encoding="utf-8") as handle:
         # Unix line endings, matching pandas to_csv byte for byte.
@@ -74,6 +79,7 @@ def _write_csv(path, header, rows) -> None:
 
 
 def main(argv=None) -> int:
+    """Run the full pipeline from the command line; returns the exit code."""
     # Parse the documented command-line arguments.
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)

@@ -36,6 +36,7 @@ def read_shipments(path) -> pd.DataFrame:
 
 
 def _text(value) -> str:
+    """Normalise a raw cell to text; missing values become an empty string."""
     # Raw values are strings; treat None/NaN/NA defensively as empty text.
     if value is None:
         return ""
@@ -48,6 +49,7 @@ def _text(value) -> str:
 
 
 def _city_lookup(cities: dict) -> dict:
+    """Build the case-insensitive alias-to-canonical city lookup."""
     # Map every trimmed, case-folded alias and canonical name to the canonical
     # name. Canonical names are added last so they win over another city's alias.
     lookup = {}
@@ -60,6 +62,7 @@ def _city_lookup(cities: dict) -> dict:
 
 
 def _normalize_status(value: str) -> str:
+    """Normalise a raw status spelling to its canonical form."""
     # Trim, lower-case, replace "-" and spaces with "_", spell canceled with two l's.
     status = value.strip().lower().replace("-", "_").replace(" ", "_")
     return "cancelled" if status == "canceled" else status
@@ -98,6 +101,7 @@ def clean_shipments(raw: pd.DataFrame, carriers: list[dict], cities: dict) -> tu
         # Step 3: validate the kept row in the exact documented order and
         # reject with the first reason that applies.
         def reject(reason):
+            """Record one rejected row with its first failing reason."""
             # Record one reject for this kept row.
             rejects.append({"row": row_number, "shipment_id": shipment_id, "reason": reason})
 
