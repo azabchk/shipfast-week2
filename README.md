@@ -2,6 +2,8 @@ GitHub: https://github.com/azabchk/shipfast-week2
 
 # ShipFast Logistics — Python Data Pipeline
 
+[![tests](https://github.com/azabchk/shipfast-week2/actions/workflows/tests.yml/badge.svg)](https://github.com/azabchk/shipfast-week2/actions/workflows/tests.yml)
+
 A production-style data pipeline for a delivery aggregator in Uzbekistan and
 Kazakhstan. ShipFast does not own trucks: partner carriers move the parcels,
 and their data arrives messy — mixed money and date formats, tracking events
@@ -115,6 +117,45 @@ python -m shipfast.main --data data --out out \
     --api-url http://localhost:8000 --api-key dev-key \
     --dsn postgresql://shipfast:shipfast@localhost:5433/shipfast
 ```
+
+## Sample output
+
+`summary.json` from the public dataset:
+
+```json
+{
+  "rows_read": 35680,
+  "clean": 28068,
+  "rejected": 1970,
+  "rejects_by_reason": {
+    "BAD_COST": 257,
+    "BAD_DATE": 427,
+    "BAD_STATUS": 204,
+    "BAD_WEIGHT": 411,
+    "MISSING_ID": 225,
+    "UNKNOWN_CARRIER": 190,
+    "UNKNOWN_CITY": 256
+  },
+  "events": {
+    "files": 44,
+    "lines": 113140,
+    "bad_lines": 263,
+    "duplicates": 3340,
+    "events": 109537
+  },
+  "customers": 2500
+}
+```
+
+## Limitations and next steps
+
+- The pipeline is a batch job: it reads files and one API, with no
+  streaming or scheduling layer yet. Airflow orchestration is the next
+  internship week.
+- Exchange rates come from the partner API only; if it is down beyond the
+  retry budget, the run fails loudly instead of inventing a rate.
+- Data-quality checks are the documented reject reasons. A production
+  version would add freshness and volume checks per carrier.
 
 ## Tests
 
