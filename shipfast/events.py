@@ -1,7 +1,7 @@
 # Tracking events and delivery metrics for ShipFast Week 2 (T5-T6).
 # Events are read in file-name order; the first valid occurrence of an
 # event_id wins. Delivery is decided by events, not by shipment status.
-"""T5–T6: tracking events and delivery metrics."""
+"""T5-T6: tracking events and delivery metrics."""
 from __future__ import annotations
 
 import datetime as dt
@@ -111,11 +111,11 @@ def read_events(folder) -> tuple[pd.DataFrame, dict]:
 
     # Stats always carry exactly these five integer keys.
     stats = {
-        "files": int(len(files)),
+        "files": len(files),
         "lines": int(lines),
         "bad_lines": int(bad_lines),
         "duplicates": int(duplicates),
-        "events": int(len(events)),
+        "events": len(events),
     }
     return events.reset_index(drop=True), stats
 
@@ -167,7 +167,7 @@ def delivery_metrics(clean: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     delivered_by_shipment = {}
     if events is not None and len(events):
         for shipment_id, event_type, raw_ts in zip(
-            events["shipment_id"], events["type"], events["ts"]
+            events["shipment_id"], events["type"], events["ts"], strict=True
         ):
             if event_type != "delivered":
                 continue

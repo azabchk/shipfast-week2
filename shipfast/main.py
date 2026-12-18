@@ -53,9 +53,7 @@ def _format_date(value) -> str:
     # Dates are written as YYYY-MM-DD, empty when missing.
     if _is_missing(value):
         return ""
-    if isinstance(value, pd.Timestamp):
-        value = value.date()
-    elif isinstance(value, dt.datetime):
+    if isinstance(value, (pd.Timestamp, dt.datetime)):
         value = value.date()
     return f"{value.year:04d}-{value.month:02d}-{value.day:02d}"
 
@@ -174,12 +172,12 @@ def main(argv=None) -> int:
     # versions are dropped silently), counts, reject reasons that occur,
     # the T5 event stats and the customer count. Plain ints for JSON.
     summary = {
-        "rows_read": int(len(raw)),
-        "clean": int(len(clean)),
-        "rejected": int(len(rejects)),
+        "rows_read": len(raw),
+        "clean": len(clean),
+        "rejected": len(rejects),
         "rejects_by_reason": dict(sorted(Counter(rejects["reason"]).items())),
         "events": {key: int(value) for key, value in event_stats.items()},
-        "customers": int(len(customers)),
+        "customers": len(customers),
     }
     (out_dir / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

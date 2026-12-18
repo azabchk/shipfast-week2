@@ -4,6 +4,7 @@
 """T4: shipment cleaning."""
 from __future__ import annotations
 
+import contextlib
 import json
 import pathlib
 
@@ -106,7 +107,7 @@ def clean_shipments(raw: pd.DataFrame, carriers: list[dict], cities: dict) -> tu
     for shipment_id, (updated_at, row_number, record) in latest.items():
         # Step 3: validate the kept row in the exact documented order and
         # reject with the first reason that applies.
-        def reject(reason):
+        def reject(reason, row_number=row_number, shipment_id=shipment_id):
             """Record one rejected row with its first failing reason."""
             # Record one reject for this kept row.
             rejects.append({"row": row_number, "shipment_id": shipment_id, "reason": reason})
@@ -184,10 +185,8 @@ def clean_shipments(raw: pd.DataFrame, carriers: list[dict], cities: dict) -> tu
     for column in ["created_at", "updated_at"]:
         # Normal dates become datetime64; a year outside the nanosecond range
         # stays as plain datetimes instead of aborting the whole task.
-        try:
+        with contextlib.suppress(pd.errors.OutOfBoundsDatetime, ValueError, OverflowError):
             clean[column] = pd.to_datetime(clean[column])
-        except (pd.errors.OutOfBoundsDatetime, ValueError, OverflowError):
-            pass
     clean["weight_kg"] = clean["weight_kg"].astype(float)
     for column in ["shipment_id", "customer_phone", "carrier_code", "origin_city",
                    "dest_city", "promised_date", "cost", "currency", "status"]:

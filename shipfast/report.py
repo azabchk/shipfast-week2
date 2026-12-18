@@ -101,7 +101,7 @@ def carrier_report(clean: pd.DataFrame, metrics: pd.DataFrame, carriers: list[di
         records.append({
             "carrier_code": code,
             "carrier_name": carrier.get("name"),
-            "shipments": int(len(shipments)),
+            "shipments": len(shipments),
             "delivered": int(delivered),
             "on_time_rate": round(on_time_yes / on_time_known, 4) if on_time_known else None,
             "avg_transit_hours": round(sum(transit_values) / len(transit_values), 2) if transit_values else None,

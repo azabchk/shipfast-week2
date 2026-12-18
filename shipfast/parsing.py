@@ -1,7 +1,7 @@
 # Parsing helpers for ShipFast Week 2 (T1-T3).
 # Every function follows DATASET.md section 5 exactly: it returns a value,
 # returns None for an empty input, or raises ValueError. It never guesses.
-"""T1–T3: parsing helpers. Rules: TASKS.md and DATASET.md."""
+"""T1-T3: parsing helpers. Rules: TASKS.md and DATASET.md."""
 from __future__ import annotations
 
 import datetime as dt

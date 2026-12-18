@@ -88,8 +88,7 @@ def load_shipments(clean, dsn: str) -> None:
     # One transaction: DDL first (even for empty input), then the upserts.
     # Row-by-row executemany also handles duplicate ids inside one batch,
     # which a single multi-row INSERT ... ON CONFLICT cannot.
-    with psycopg.connect(dsn) as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(DDL)
-            if rows:
-                cursor.executemany(UPSERT, rows)
+    with psycopg.connect(dsn) as connection, connection.cursor() as cursor:
+        cursor.execute(DDL)
+        if rows:
+            cursor.executemany(UPSERT, rows)

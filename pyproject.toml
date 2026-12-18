@@ -1,0 +1,9 @@
+# Ruff configuration: style, imports, and bug-prone patterns.
+# TRY004 is off because the assignment rules require ValueError, not TypeError.
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "SIM", "RUF"]
+ignore = ["TRY004", "RUF001"]  # RUF001: the so'm currency token is intentional
