@@ -1,4 +1,3 @@
-"""A few public examples. The hidden tests are many more, on a different dataset. Run:  pytest -q"""
 import datetime as dt
 from decimal import Decimal
 
