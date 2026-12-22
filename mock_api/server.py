@@ -1,17 +1,3 @@
-"""
-ShipFast mock API (standard library only). It behaves like a real, slightly unreliable partner API.
-
-    python mock_api/server.py                 # http://localhost:8000, API key: dev-key
-    python mock_api/server.py --port 9000 --key my-key
-
-Endpoints (all need the header  X-API-Key: <key>; otherwise 401):
-    GET /rates?date=YYYY-MM-DD   exchange rates for that day: {"date", "base": "USD", "rates": {...}}
-                                 404 when there are no rates for that day (Sundays and public holidays)
-    GET /customers?page=N        {"items": [...], "page": N, "next_page": N+1 or null}   (N starts at 1)
-
-Like a real API it sometimes fails. The FIRST request for some dates/pages gets a 503, a 429 with a
-Retry-After header, a 500, or an answer that takes several seconds. Asking again works.
-"""
 from __future__ import annotations
 
 import argparse
@@ -30,7 +16,6 @@ PAGE_SIZE = 50
 
 
 def rate_for(day: dt.date, currency: str) -> float:
-    """Deterministic: the same date always gives the same rate."""
     wobble = 1 + 0.012 * math.sin(day.toordinal() / 3.0) + 0.004 * math.cos(day.toordinal() * 1.7)
     return round(BASE[currency] * (1 if currency == "USD" else wobble), 4)
 
@@ -40,7 +25,7 @@ class State:
         self.customers, self.key, self.flaky, self.slow_seconds = customers, key, flaky, slow_seconds
         self.seen: dict[str, int] = {}
         self.lock = threading.Lock()
-        self.log: list[tuple[str, int]] = []          # (path, status) for every request
+        self.log: list[tuple[str, int]] = []
 
     def hit(self, path: str) -> int:
         with self.lock:
@@ -50,7 +35,7 @@ class State:
 
 def make_handler(state: State):
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *a):                    # quiet
+        def log_message(self, *a):
             pass
 
         def send(self, status: int, body, headers: dict | None = None):
@@ -98,7 +83,7 @@ def make_handler(state: State):
                     if page == 2:
                         return self.send(500, {"error": "internal server error"})
                     if page == 3:
-                        time.sleep(state.slow_seconds)          # slower than any sensible timeout
+                        time.sleep(state.slow_seconds)
                 items = state.customers[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
                 more = page * PAGE_SIZE < len(state.customers)
                 return self.send(200, {"items": items, "page": page, "next_page": page + 1 if more else None})
